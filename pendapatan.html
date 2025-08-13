@@ -1,0 +1,331 @@
+<!doctype html>
+
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SMM Panel — NATA SMM</title>
+  <meta name="description" content="SMM Panel dashboard sederhana — order, paket, dan statistik" />
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#98a0b3; --accent:#2563eb; --glass: rgba(255,255,255,0.03);
+      --success:#16a34a; --danger:#ef4444; --glass-2: rgba(255,255,255,0.02);
+      font-synthesis: none;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,var(--bg),#061226);color:#e6eef8}
+    .wrap{max-width:1200px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+    .title{font-size:18px;font-weight:700}
+    .subtitle{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:260px 1fr;gap:18px}
+nav{background:var(--card);padding:14px;border-radius:12px;min-height:620px}
+nav .nav-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;color:var(--muted);cursor:pointer}
+nav .nav-item:hover{background:var(--glass);color:white}
+main{min-height:620px}
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+
+/* dashboard */
+.stats{display:flex;gap:12px;margin-bottom:14px}
+.stat{flex:1;padding:12px;border-radius:10px;background:var(--glass-2);display:flex;flex-direction:column}
+.stat .num{font-size:20px;font-weight:700}
+.stat .label{color:var(--muted);font-size:13px}
+
+.two-col{display:grid;grid-template-columns:1fr 360px;gap:12px}
+.packages{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.pkg{padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.02)}
+.pkg h4{margin:0 0 6px 0}
+.pkg p{margin:0;color:var(--muted);font-size:13px}
+
+.order-form label{display:block;font-size:13px;margin:8px 0 6px}
+.order-form input[type=text], .order-form select, .order-form input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+.btn{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--accent);color:white;text-decoration:none;border:none;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{padding:10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px}
+th{color:var(--muted);font-weight:600}
+
+footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+
+/* responsive */
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr;}
+  .two-col{grid-template-columns:1fr}
+  .packages{grid-template-columns:1fr}
+  nav{min-height:auto;display:flex;gap:8px;overflow:auto}
+  nav .nav-item{white-space:nowrap}
+}
+
+/* small helpers */
+.muted{color:var(--muted)}
+.flex{display:flex;align-items:center;gap:10px}
+.spaced{display:flex;justify-content:space-between;align-items:center}
+.tag{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:999px;font-size:10px}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">NSI</div>
+        <div>
+          <div class="title">NATA SMM — Panel</div>
+          <div class="subtitle">Admin Site</div>
+        </div>
+      </div>
+      <div class="flex">
+        <div class="muted">Saldo Up: 
+        <strong>Rp 2,697,412</strong></div>
+        <button class="btn" onclick="openOrder()">Tarik Saldo</button>
+      </div>
+    </header><div class="grid">
+  <nav class="card">
+    <div class="spaced" style="margin-bottom:10px">
+      <div class="muted"></div>
+      <div class="tag">v1.0</div>
+    </div>
+    <div class="nav-item" onclick="showSection('dashboard')">🏠 Dashboard</div>
+    <div class="nav-item" onclick="showSection('services')">🛒 Layanan & Paket</div>
+    <div class="nav-item" onclick="showSection('orders')">📦 Pesanan</div>
+    <div class="nav-item" onclick="showSection('history')">📊 Riwayat</div>
+    <div class="nav-item" onclick="showSection('settings')">⚙️ Pengaturan</div>
+    <div style="height:10px"></div>
+    <div class="muted">Quick Links</div>
+    <a class="nav-item" href="#" onclick="alert('Fitur demo')">📥 Deposit</a>
+    <a class="nav-item" href="#" onclick="alert('Fitur demo')">🔗 Generate API Key</a>
+  </nav>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="dashboard" class="card" style="display:block">
+      <div class="spaced" style="margin-bottom:10px">
+        <h3 style="margin:0">Dashboard</h3>
+        <div class="muted">Overview Pendapatan</div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="num" id="statBalance">Rp 2,677,818</div>
+          <div class="label">Saldo</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="statOrders">3121</div>
+          <div class="label">Pesanan aktif</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="statCompleted">Rp 6,822,701</div>
+          <div class="label">Pendapatan</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:12px">
+            <div class="spaced">
+              <div>
+                <strong>Riwayat Penarikan</strong>
+                <div class="muted" style="font-size:13px">Daftar penarikan terakhir</div>
+              </div>
+              <div><button class="btn ghost" onclick="loadDummyHistory()">Refresh</button></div>
+            </div>
+
+            <table id="table-orders">
+              <thead>
+                <tr><th>ID</th><th>Service</th><th>Jumlah</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <!-- rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <strong>Perbaikan / maintance</strong>
+            <div class="packages" style="margin-top:10px">
+              <div class="pkg">
+                <h4>Penarikan Melalui Dana Dan Mbanking !!</h4>
+                <p>Dilarang Memperjualkan Client Hak Cipta Akun DOT Milik NSI [ NATTA SMM IND ]</p>
+              </div>
+              <div class="pkg">
+                <h4>Saldo Di Bawah 400k Kita UP Buat Para Resseller NSI🔥<h4>
+                <p>400k UP To Rp 1 Juta otx</p>
+              </div>
+              <div class="pkg">
+                <h4>Followers</h4>
+                <p>500 Followers — Rp 45.000</p>
+              </div>
+              <div class="pkg">
+                <h4>Youtube Views</h4>
+                <p>1k Views — Rp 5.000</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <strong>Buat Pesanan Baru</strong>
+            <form class="order-form" onsubmit="return placeOrder(event)">
+              <label>Service</label>
+              <select id="service">
+                <option value="tiktok_view" data-price="1000">TikTok Views — 1k / Rp 1.000</option>
+                <option value="ig_like" data-price="12000">Instagram Likes — 100 / Rp 12.000</option>
+                <option value="yt_view" data-price="5000">YouTube Views — 1k / Rp 5.000</option>
+              </select>
+
+              <label>Target (username / link)</label>
+              <input type="text" id="target" placeholder="@username atau link" required />
+
+              <label>Jumlah (mis: 1000 untuk 1k)</label>
+              <input type="number" id="qty" value="1000" min="1" required />
+
+              <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+                <button class="btn" type="submit">Kirim Pesanan</button>
+                <button type="button" class="btn ghost" onclick="estimate()">Estimasi Harga</button>
+              </div>
+            </form>
+            <div id="order-result" style="margin-top:10px;color:var(--muted)"></div>
+          </div>
+
+          <div class="card" style="margin-top:10px">
+            <strong>Informasi Akun</strong>
+            <p class="muted" style="font-size:13px">Email: admin@nata-smm.demo</p>
+            <p class="muted" style="font-size:13px">Role: Admin</p>
+            <div style="margin-top:8px"><button class="btn ghost" onclick="alert('Logout demo')">Logout</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section id="services" class="card" style="display:none">
+      <div class="spaced"><h3 style="margin:0">Feed Back Pelanggan</h3><div class="muted">Atur layanan yang akan ditampilkan ke client</div></div>
+      <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+        <div class="pkg card" style="min-width:200px">
+          <h4>Instagram Likes</h4>
+          <p class="muted">Paket cepat dan stabil</p>
+          <div style="margin-top:8px"><strong>Rp 12.000</strong></div>
+        </div>
+        <div class="pkg card" style="min-width:200px">
+          <h4>TikTok Views</h4>
+          <p class="muted">1k / Rp 1.000 (skala otomatis)</p>
+          <div style="margin-top:8px"><strong>Rp 1.000</strong></div>
+        </div>
+        <div class="pkg card" style="min-width:200px">
+          <h4>Followers</h4>
+          <p class="muted">Organik / campuran</p>
+          <div style="margin-top:8px"><strong>Rp 45.000</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Orders -->
+    <section id="orders" class="card" style="display:none">
+      <h3>Pesanan</h3>
+      <p class="muted">Kelola pesanan masuk dan ubah statusnya.</p>
+
+      <table>
+        <thead><tr><th>ID</th><th>Target</th><th>Service</th><th>Jumlah</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="all-orders"></tbody>
+      </table>
+    </section>
+
+    <!-- History -->
+    <section id="history" class="card" style="display:none">
+      <h3>Riwayat</h3>
+      <p class="muted">Log layanan yang sudah diselesaikan.</p>
+      <div id="history-list" style="margin-top:10px"></div>
+    </section>
+
+    <!-- Settings -->
+    <section id="settings" class="card" style="display:none">
+      <h3>Pengaturan</h3>
+      <p class="muted">Pengaturan umum panel (demo front-end).</p>
+      <label>Nama Toko</label>
+      <input type="text" id="shop-name" value="NATA SMM" />
+      <div style="margin-top:10px"><button class="btn" onclick="saveSettings()">Simpan</button></div>
+    </section>
+
+    <footer class="muted">© 2025 NATA SMM — Demo panel. Ini hanya template front-end.</footer>
+  </main>
+</div>
+
+  </div>  <script>
+    // Simple front-end demo logic (no backend)
+    const dummyOrders = [
+      {id: 'Tgl', service: '29-07-2025', qty: '2,592,271', target: 'https://tiktok.com/@demo', status: 'Berhasil'},
+      {id: 'Tgl', service: '04-08-2025', qty: '1,562,337', target: '@user123', status: 'Berhasil'},
+      {id: 'Tgl', service: '12-08-2025', qty: '4,562,227', target: 'https://youtu.be/demo', status: 'Berhasil'},
+    ];
+
+    function showSection(id){
+      document.querySelectorAll('main section').forEach(s=>s.style.display='none');
+      const el = document.getElementById(id);
+      if(el) el.style.display = 'block';
+    }
+
+    function loadDummyHistory(){
+      const tbody = document.querySelector('#table-orders tbody');
+      tbody.innerHTML = '';
+      dummyOrders.slice(0,5).forEach(o=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${o.id}</td><td>${o.service}</td><td>${o.qty}</td><td>${o.status}</td>`;
+        tbody.appendChild(tr);
+      });
+      // also update orders list
+      renderAllOrders();
+    }
+
+    function renderAllOrders(){
+      const container = document.getElementById('all-orders');
+      container.innerHTML = '';
+      (dummyOrders.concat([])).forEach(o=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${o.id}</td><td>${o.target}</td><td>${o.service}</td><td>${o.qty}</td><td>${o.status}</td><td><button class='btn ghost' onclick="updateStatus('${o.id}')">Toggle</button></td>`;
+        container.appendChild(tr);
+      });
+    }
+
+    function updateStatus(id){
+      const idx = dummyOrders.findIndex(d=>d.id===id);
+      if(idx>-1){
+        dummyOrders[idx].status = dummyOrders[idx].status === 'processing' ? 'completed' : 'processing';
+        loadDummyHistory();
+        renderAllOrders();
+        alert('Status diubah: '+id);
+      }
+    }
+
+    function estimate(){
+      const sel = document.getElementById('service');
+      const price = parseInt(sel.selectedOptions[0].dataset.price || 0,10);
+      const qty = Number(document.getElementById('qty').value) || 0;
+      const est = Math.ceil(price * (qty/1000));
+      document.getElementById('order-result').innerText = 'Estimasi Harga: Rp ' + numberWithCommas(est);
+    }
+
+    function placeOrder(e){
+      e.preventDefault();
+      const sel = document.getElementById('service');
+      const serviceText = sel.options[sel.selectedIndex].text;
+      const target = document.getElementById('target').value;
+      const qty = document.getElementById('qty').value;
+      const id = 'ORD' + Math.floor(Math.random()*9000+1000);
+      dummyOrders.unshift({id,service:serviceText,qty,target,status:'processing'});
+      loadDummyHistory(); renderAllOrders();
+      document.getElementById('order-result').innerText = 'Pesanan terkirim: ' + id;
+      return false;
+    }
+
+    function numberWithCommas(x){return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+
+    function openOrder(){ showSection('dashboard'); window.scrollTo({top:0,behavior:'smooth'}); }
+    function saveSettings(){ alert('Pengaturan tersimpan (demo)'); }
+
+    // init
+    loadDummyHistory(); renderAllOrders();
+  </script></body>
+</html>
